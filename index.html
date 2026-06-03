@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz JavaScript — Preparação Frequência</title>
+<style>
+  :root{ --bg:#0f1117; --card:#1a1d27; --accent:#007bff; --ok:#28a745; --bad:#dc3545; --warn:#ffc107; --txt:#e6e6e6; --muted:#9aa0ad; }
+  *{ box-sizing:border-box; }
+  body{ font-family:'Segoe UI',Arial,sans-serif; max-width:880px; margin:0 auto; padding:24px; background:var(--bg); color:var(--txt); line-height:1.5; }
+  h1{ border-bottom:3px solid var(--accent); padding-bottom:10px; }
+  .meta{ color:var(--muted); font-size:14px; margin-bottom:8px; }
+  .bar{ position:sticky; top:0; background:var(--bg); padding:12px 0; border-bottom:1px solid #2a2e3a; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .q{ background:var(--card); border-left:4px solid var(--accent); padding:16px 18px; margin:18px 0; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  .q.topic-dom{ border-left-color:#a855f7; }
+  .q.topic-storage{ border-left-color:#ef4444; }
+  .q.topic-events{ border-left-color:#f59e0b; }
+  .q .tag{ display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); background:#23262f; padding:2px 8px; border-radius:10px; margin-bottom:8px; }
+  .q h3{ margin:6px 0 12px; font-size:17px; }
+  pre{ background:#0b0d12; color:#f8f8f2; padding:12px 14px; border-radius:6px; overflow-x:auto; font-size:14px; border:1px solid #2a2e3a; }
+  code{ background:#23262f; padding:2px 6px; border-radius:4px; color:#ff79c6; font-family:'Courier New',monospace; }
+  label.opt{ display:block; padding:10px 12px; margin:6px 0; background:#13161e; border:1px solid #2a2e3a; border-radius:6px; cursor:pointer; transition:.12s; }
+  label.opt:hover{ border-color:var(--accent); }
+  label.opt input{ margin-right:10px; }
+  input[type=text].fill{ width:100%; padding:10px; background:#13161e; border:1px solid #2a2e3a; border-radius:6px; color:var(--txt); font-family:'Courier New',monospace; font-size:14px; }
+  .fb{ margin-top:10px; padding:10px 12px; border-radius:6px; font-size:14px; display:none; }
+  .fb.show{ display:block; }
+  .fb.good{ background:rgba(40,167,69,.12); border:1px solid var(--ok); }
+  .fb.bad{ background:rgba(220,53,69,.12); border:1px solid var(--bad); }
+  label.opt.correct{ border-color:var(--ok); background:rgba(40,167,69,.1); }
+  label.opt.wrong{ border-color:var(--bad); background:rgba(220,53,69,.1); }
+  button{ background:var(--accent); color:#fff; padding:11px 22px; border:none; border-radius:6px; cursor:pointer; font-size:15px; font-weight:600; }
+  button:hover{ background:#0056b3; }
+  button.ghost{ background:#23262f; }
+  #score{ font-size:18px; font-weight:700; }
+  .score-pill{ padding:4px 12px; border-radius:14px; background:#23262f; }
+  details{ margin-top:8px; } summary{ cursor:pointer; color:var(--accent); font-size:14px; }
+  .legend{ font-size:12px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; margin:6px 0 18px; }
+  .dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<h1>🧠 Quiz JavaScript — Preparação Frequência</h1>
+<p class="meta">Tecnologias da Internet · IPT · baseado nos slides (Hélder Pestana) + aulas 21/05 e 27/05. Foco reforçado nos temas recentes: DOM, eventos, localStorage/JSON, arrays.</p>
+<div class="legend">
+  <span><span class="dot" style="background:#007bff"></span>Base</span>
+  <span><span class="dot" style="background:#a855f7"></span>DOM</span>
+  <span><span class="dot" style="background:#f59e0b"></span>Eventos</span>
+  <span><span class="dot" style="background:#ef4444"></span>localStorage/JSON</span>
+</div>
+
+<div class="bar">
+  <span id="score" class="score-pill">Pontuação: 0 / 0</span>
+  <div>
+    <button class="ghost" onclick="reset()">Recomeçar</button>
+    <button onclick="revealAll()">Mostrar soluções</button>
+  </div>
+</div>
+
+<div id="quiz"></div>
+
+<!-- ===== DESAFIO PRÁTICO: construir app ===== -->
+<div class="q topic-storage" style="border-left-width:6px;">
+  <span class="tag">🛠️ Desafio de código — Lista de Tarefas (localStorage)</span>
+  <h3>Constrói uma app funcional</h3>
+  <p style="font-size:14px;color:var(--muted)">Igual ao projeto da aula 27/05. Escreve o JS, carrega <b>Correr</b> e testa no preview à direita. Requisitos:</p>
+  <ul style="font-size:14px;line-height:1.8">
+    <li>✅ <b>Adicionar</b> tarefa (texto do input) → guardar no <code>localStorage</code> como array de objetos <code>{tarefa, concluida}</code></li>
+    <li>✅ <b>Listar</b> tarefas guardadas ao carregar a página (ler com <code>JSON.parse</code>)</li>
+    <li>✅ <b>Remover</b> uma tarefa (cuidado: <code>splice</code>, não <code>slice</code>!)</li>
+    <li>✅ Marcar <b>concluída</b> com checkbox e persistir o estado</li>
+  </ul>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px" id="lab-grid">
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">O TEU CÓDIGO (só JS — o HTML já existe)</div>
+      <textarea id="code" spellcheck="false" style="width:100%;height:320px;background:#0b0d12;color:#f8f8f2;border:1px solid #2a2e3a;border-radius:6px;font-family:'Courier New',monospace;font-size:13px;padding:12px;line-height:1.45"></textarea>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">PREVIEW (live)</div>
+      <iframe id="preview" style="width:100%;height:320px;background:#fff;border:1px solid #2a2e3a;border-radius:6px"></iframe>
+    </div>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <button onclick="runLab()">▶ Correr</button>
+    <button class="ghost" onclick="resetLab()">↺ Repor base</button>
+    <button class="ghost" onclick="toggleSolution()" id="solBtn">👁 Ver solução de referência</button>
+  </div>
+  <div id="solWrap" style="display:none;margin-top:12px">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px">SOLUÇÃO DE REFERÊNCIA (uma forma correta entre várias)</div>
+    <pre id="solCode"></pre>
+  </div>
+</div>
+
+<div style="text-align:center; margin:40px 0;">
+  <button onclick="finish()">Terminar e ver resultado</button>
+  <p id="result" style="font-size:20px; font-weight:700; margin-top:18px;"></p>
+</div>
+
+<script>
+// ---- Banco de perguntas ----
+// type: "mc" (escolha multipla) | "fill" (resposta escrita, comparação normalizada)
+const QUESTIONS = [
+  // ===== BASE: variaveis / tipos =====
+  { topic:"base", tag:"Variáveis", type:"mc",
+    q:`Qual a diferença correta entre <code>let</code> e <code>const</code>?`,
+    code:null,
+    opts:[
+      "const define escopo global; let define escopo de função",
+      "const não permite reatribuir o valor; let permite",
+      "let é só para números; const é só para strings",
+      "Não há diferença, são sinónimos"],
+    correct:1,
+    why:"<code>const</code> impede reatribuição da referência. <code>let</code> permite reatribuir. Ambos têm escopo de bloco." },
+
+  { topic:"base", tag:"typeof", type:"fill",
+    q:`O que imprime na consola?`,
+    code:`console.log(typeof [1,2,3]);`,
+    answer:["object"],
+    why:"Arrays são objetos do tipo Array, logo <code>typeof</code> devolve <code>\"object\"</code>." },
+
+  { topic:"base", tag:"Operadores", type:"mc",
+    q:`Qual é o resultado de <code>"5" == 5</code> e <code>"5" === 5</code>?`,
+    code:null,
+    opts:[
+      "true e true",
+      "true e false",
+      "false e false",
+      "false e true"],
+    correct:1,
+    why:"<code>==</code> converte tipos (coerção) → true. <code>===</code> compara também o tipo → false (string vs number)." },
+
+  // ===== CONTROLO DE FLUXO / CICLOS =====
+  { topic:"base", tag:"Ciclos", type:"fill",
+    q:`Quantas linhas são impressas na consola?`,
+    code:`for (let i = 0; i < 100; i += 10) {\n  console.log(i);\n}`,
+    answer:["10"],
+    why:"i = 0,10,20,...,90 → 10 iterações (0 a 90 de 10 em 10)." },
+
+  { topic:"base", tag:"Ternário", type:"fill",
+    q:`Qual o valor de <code>x</code>?`,
+    code:`let hora = 15;\nlet x = hora < 13 ? "manhã" : "tarde";`,
+    answer:["tarde"],
+    why:"15 < 13 é false → ramo do else → <code>\"tarde\"</code>." },
+
+  // ===== FUNÇÕES =====
+  { topic:"base", tag:"Arrow function", type:"mc",
+    q:`Qual destas é uma arrow function válida que devolve o quadrado?`,
+    code:null,
+    opts:[
+      "const q = numero -> numero * numero;",
+      "const q = (numero) => numero * numero;",
+      "function q = (numero) => { numero * numero };",
+      "const q = numero => return numero * numero;"],
+    correct:1,
+    why:"Arrow usa <code>=&gt;</code>. Numa só linha sem bloco, o retorno é implícito (sem <code>return</code> e sem <code>{}</code>)." },
+
+  { topic:"base", tag:"Funções nativas", type:"fill",
+    q:`O que devolve?`,
+    code:`console.log(parseInt("42px") + Math.ceil(3.1));`,
+    answer:["46"],
+    why:"<code>parseInt(\"42px\")</code> = 42. <code>Math.ceil(3.1)</code> = 4. 42 + 4 = 46." },
+
+  // ===== OBJETOS =====
+  { topic:"base", tag:"Objetos / this", type:"fill",
+    q:`O que imprime?`,
+    code:`let pessoa = {\n  nome: "Ana",\n  apelido: "Silva",\n  completo() { return this.nome + " " + this.apelido; }\n};\nconsole.log(pessoa.completo());`,
+    answer:["Ana Silva"],
+    why:"O método usa <code>this</code> para referir o próprio objeto → <code>\"Ana Silva\"</code>." },
+
+  { topic:"base", tag:"Spread / cópia", type:"mc",
+    q:`Após este código, qual o valor de <code>a.nome</code>?`,
+    code:`var a = { nome: "Ana" };\nvar b = a;\nb.nome = "Abel";`,
+    opts:[
+      "\"Ana\" — b é uma cópia independente",
+      "\"Abel\" — a e b apontam para o mesmo objeto",
+      "undefined",
+      "Erro: não se pode alterar"],
+    correct:1,
+    why:"Atribuir objetos copia a <em>referência</em>, não o valor. Alterar <code>b</code> altera <code>a</code>. Para clonar: <code>{...a}</code>." },
+
+  { topic:"base", tag:"Desestruturação", type:"fill",
+    q:`O que imprime?`,
+    code:`const m = { rua:"R. Central", cidade:"Tomar" };\nlet { cidade: localidade } = m;\nconsole.log(localidade);`,
+    answer:["Tomar"],
+    why:"<code>{ cidade: localidade }</code> extrai a propriedade <code>cidade</code> para uma variável nova chamada <code>localidade</code>." },
+
+  { topic:"base", tag:"Classes", type:"mc",
+    q:`Para uma classe <code>Professor</code> herdar de <code>Pessoa</code>, usa-se:`,
+    code:null,
+    opts:[
+      "class Professor inherits Pessoa { }",
+      "class Professor extends Pessoa { }",
+      "class Professor : Pessoa { }",
+      "class Professor = new Pessoa() { }"],
+    correct:1,
+    why:"Herança de classes em JS usa a palavra-chave <code>extends</code>." },
+
+  // ===== ARRAYS (tema recente — ex26) =====
+  { topic:"base", tag:"Arrays / spread", type:"fill",
+    q:`Quantos elementos tem <code>tpsi</code>?`,
+    code:`const ano1 = ["prog 1", "prog 2", "prog 3"];\nconst ano2 = ["proj int", "estagio"];\nconst tpsi = [...ano1, ...ano2];\nconsole.log(tpsi.length);`,
+    answer:["5"],
+    why:"Spread <code>...</code> espalha os itens dos dois arrays num só: 3 + 2 = 5." },
+
+  { topic:"base", tag:"Métodos de array", type:"mc",
+    q:`Que método adiciona um item ao <strong>início</strong> do array?`,
+    code:null,
+    opts:["push()","pop()","unshift()","shift()"],
+    correct:2,
+    why:"<code>unshift()</code> adiciona no início. <code>push()</code> no fim, <code>shift()</code> remove o 1º, <code>pop()</code> remove o último." },
+
+  { topic:"base", tag:"forEach", type:"fill",
+    q:`O que imprime a última linha da consola?`,
+    code:`const f = ["a","b","c"];\nf.forEach((item, index) => {\n  console.log(index + ":" + item);\n});`,
+    answer:["2:c"],
+    why:"forEach passa (item, index). Última iteração: index 2, item \"c\" → <code>\"2:c\"</code>." },
+
+  { topic:"base", tag:"Multidimensional", type:"fill",
+    q:`O que imprime?`,
+    code:`var t = [ true, [100,200,300], { user:"John" } ];\nconsole.log(t[1][2]);`,
+    answer:["300"],
+    why:"<code>t[1]</code> é o array <code>[100,200,300]</code>; índice <code>[2]</code> → 300." },
+
+  // ===== STRINGS (tema recente — ex27, ex29) =====
+  { topic:"base", tag:"split / iniciais", type:"fill",
+    q:`O que devolve <code>transforma("Paulo Santos")</code>?`,
+    code:`function transforma(nome){\n  let nomes = nome.split(" ");\n  let primeiro = nomes[0];\n  let ultimo = nomes[nomes.length-1];\n  return primeiro[0] + ultimo[0];\n}`,
+    answer:["PS"],
+    why:"<code>split(\" \")</code> → [\"Paulo\",\"Santos\"]. Primeira letra de cada: \"P\"+\"S\" = \"PS\"." },
+
+  { topic:"base", tag:"indexOf", type:"fill",
+    q:`O que imprime?`,
+    code:`let mail = "psantos@ipt.pt";\nconsole.log(mail.indexOf("@"));`,
+    answer:["7"],
+    why:"<code>indexOf</code> devolve a posição (base 0) da 1ª ocorrência. p(0)s(1)a(2)n(3)t(4)o(5)s(6)@(7) → 7." },
+
+  // ===== DATE / MATH =====
+  { topic:"base", tag:"Math.random", type:"mc",
+    q:`Que expressão gera um inteiro aleatório entre 0 e 2 (inclusive)?`,
+    code:null,
+    opts:[
+      "Math.random() * 2",
+      "Math.round(Math.random())",
+      "Math.floor(Math.random() * 3)",
+      "Math.ceil(Math.random() * 2)"],
+    correct:2,
+    why:"<code>Math.random()</code> ∈ [0,1). ×3 → [0,3). <code>Math.floor</code> → 0, 1 ou 2." },
+
+  { topic:"base", tag:"Date", type:"mc",
+    q:`<code>new Date().getDay()</code> devolve o quê, sabendo que 0 = domingo?`,
+    code:null,
+    opts:[
+      "O dia do mês (1–31)",
+      "O dia da semana (0–6)",
+      "A hora atual",
+      "O mês (0–11)"],
+    correct:1,
+    why:"<code>getDay()</code> = dia da semana 0–6. <code>getDate()</code> = dia do mês. <code>getMonth()</code> = mês 0–11." },
+
+  // ===== BOM =====
+  { topic:"base", tag:"BOM / diálogos", type:"mc",
+    q:`O que devolve <code>confirm("Tens a certeza?")</code>?`,
+    code:null,
+    opts:[
+      "O texto que o utilizador escreveu",
+      "true se carregou OK, false se Cancelar",
+      "Sempre undefined",
+      "O número de cliques"],
+    correct:1,
+    why:"<code>confirm()</code> devolve booleano: true (OK) / false (Cancelar). <code>prompt()</code> é que devolve texto." },
+
+  // ===== DOM (tema central) =====
+  { topic:"dom", tag:"DOM — seletores", type:"mc",
+    q:`Qual a forma correta de obter o <strong>primeiro</strong> elemento com a classe <code>.item</code>?`,
+    code:null,
+    opts:[
+      "document.getElementById('.item')",
+      "document.querySelector('.item')",
+      "document.querySelectorAll('.item')",
+      "document.getElement('.item')"],
+    correct:1,
+    why:"<code>querySelector</code> devolve o 1º que corresponde ao seletor CSS. <code>querySelectorAll</code> devolve todos (lista)." },
+
+  { topic:"dom", tag:"DOM — conteúdo", type:"fill",
+    q:`Que propriedade lê/escreve o HTML interno (com markup) de um elemento? (escreve só o nome)`,
+    code:`let div = document.querySelector("#caixa");\ndiv.______ = "<b>Olá</b>";`,
+    answer:["innerHTML"],
+    why:"<code>innerHTML</code> inclui markup. <code>innerText</code>/<code>textContent</code> só texto." },
+
+  { topic:"dom", tag:"DOM — estilo", type:"mc",
+    q:`Como se altera, via JS, o <code>background-color</code> de um elemento <code>el</code>?`,
+    code:null,
+    opts:[
+      "el.style.background-color = 'blue';",
+      "el.style.backgroundColor = 'blue';",
+      "el.css.backgroundColor = 'blue';",
+      "el.background-color = 'blue';"],
+    correct:1,
+    why:"Propriedades CSS com hífen passam a camelCase em JS: <code>background-color</code> → <code>backgroundColor</code>." },
+
+  { topic:"dom", tag:"DOM — classes", type:"fill",
+    q:`Que método de <code>classList</code> adiciona/remove uma classe alternadamente conforme exista? (só o nome)`,
+    code:`el.classList.______("ativo");`,
+    answer:["toggle"],
+    why:"<code>toggle</code> adiciona se não existir, remove se existir. Há ainda <code>add</code> e <code>remove</code>." },
+
+  { topic:"dom", tag:"DOM — criar nós", type:"mc",
+    q:`Ordem correta para criar e inserir um novo parágrafo dentro de <code>#zona</code>?`,
+    code:null,
+    opts:[
+      "createElement → appendChild",
+      "appendChild → createElement",
+      "querySelector → remove",
+      "innerText → getAttribute"],
+    correct:0,
+    why:"Primeiro <code>document.createElement('p')</code>, depois <code>zona.appendChild(novoP)</code>." },
+
+  { topic:"dom", tag:"DOM — input", type:"mc",
+    q:`Como se obtém o texto escrito num <code>&lt;input id="nome"&gt;</code>?`,
+    code:null,
+    opts:[
+      "document.getElementById('nome').innerHTML",
+      "document.getElementById('nome').value",
+      "document.getElementById('nome').text",
+      "document.getElementById('nome').content"],
+    correct:1,
+    why:"O conteúdo de um campo de formulário lê-se pela propriedade <code>.value</code>." },
+
+  // ===== EVENTOS =====
+  { topic:"events", tag:"Eventos", type:"mc",
+    q:`Qual evento é ideal para validar um formulário antes de submeter?`,
+    code:null,
+    opts:["onmouseover","onsubmit","onload","onkeydown"],
+    correct:1,
+    why:"<code>onsubmit</code> dispara ao submeter; devolvendo <code>false</code> (ou <code>preventDefault()</code>) cancela o envio." },
+
+  { topic:"events", tag:"Eventos — referência", type:"mc",
+    q:`Porque é que se escreve <code>Bt.onclick = diz_ola;</code> <strong>sem</strong> parênteses?`,
+    code:null,
+    opts:[
+      "É um erro, faltam os parênteses",
+      "Queremos associar a função, não executá-la já",
+      "Os parênteses são opcionais sempre",
+      "Para a função correr duas vezes"],
+    correct:1,
+    why:"Sem <code>()</code> passa-se a <em>referência</em> da função (corre quando houver clique). Com <code>()</code> executaria imediatamente." },
+
+  { topic:"events", tag:"Eventos — cancelar", type:"fill",
+    q:`Que método do evento impede o comportamento default do browser (ex.: seguir um link)? (escreve a chamada)`,
+    code:`function teste(){\n  event.________________;\n}`,
+    answer:["preventDefault()","preventDefault"],
+    why:"<code>event.preventDefault()</code> cancela a ação default. Em handlers inline também serve <code>return false</code>." },
+
+  // ===== localStorage / JSON (tema MAIS recente — 27/05 thing.html) =====
+  { topic:"storage", tag:"localStorage", type:"mc",
+    q:`O <code>localStorage</code> só guarda valores de que tipo?`,
+    code:null,
+    opts:[
+      "Qualquer objeto JavaScript diretamente",
+      "Apenas strings (texto)",
+      "Apenas números",
+      "Arrays apenas"],
+    correct:1,
+    why:"localStorage guarda só strings. Por isso usa-se <code>JSON.stringify</code> para gravar e <code>JSON.parse</code> para ler objetos/arrays." },
+
+  { topic:"storage", tag:"JSON", type:"fill",
+    q:`Completa: gravar o array <code>dados</code> no localStorage sob a chave "dados".`,
+    code:`localStorage.setItem("dados", JSON.________(dados));`,
+    answer:["stringify"],
+    why:"<code>JSON.stringify</code> converte objeto/array → string para guardar." },
+
+  { topic:"storage", tag:"JSON", type:"fill",
+    q:`Completa: ler de volta e reconstruir o array a partir do localStorage.`,
+    code:`let dados = localStorage.getItem("dados");\ndados = JSON.________(dados);`,
+    answer:["parse"],
+    why:"<code>JSON.parse</code> converte a string guardada de volta para objeto/array." },
+
+  { topic:"storage", tag:"Bug real (aula 27/05)", type:"mc",
+    q:`No projeto da lista de tarefas, <code>remover()</code> fazia <code>dados.slice(index, 1)</code> e a tarefa não desaparecia. Porquê?`,
+    code:`dados.slice(index, 1);\nlocalStorage.setItem("dados", JSON.stringify(dados));`,
+    opts:[
+      "slice() não modifica o array original — devolve um novo. O correto é splice()",
+      "Falta await antes de slice",
+      "localStorage não aceita arrays",
+      "index tem de ser uma string"],
+    correct:0,
+    why:"<code>slice</code> devolve uma cópia sem alterar o original. Para <em>remover</em> in-place usa-se <code>dados.splice(index, 1)</code>." },
+
+  // ======================================================
+  // ===== NÍVEL DIFÍCIL — previsão de output / armadilhas =====
+  // ======================================================
+  { topic:"base", tag:"⚡ Coerção", type:"fill",
+    q:`O que imprime?`,
+    code:`console.log(1 + "2" + 3);`,
+    answer:["123"],
+    why:"<code>1 + \"2\"</code> → o number vira string → <code>\"12\"</code>; depois <code>\"12\" + 3</code> → <code>\"123\"</code>. O <code>+</code> com string concatena, da esquerda para a direita." },
+
+  { topic:"base", tag:"⚡ Coerção", type:"fill",
+    q:`E este?`,
+    code:`console.log("10" - 5 + "5");`,
+    answer:["55"],
+    why:"<code>-</code> força número: <code>\"10\" - 5</code> = 5. Depois <code>5 + \"5\"</code> concatena → <code>\"55\"</code>." },
+
+  { topic:"base", tag:"⚡ splice vs slice", type:"fill",
+    q:`O que imprime <code>removidos</code>?`,
+    code:`let a = [10,20,30,40];\nlet removidos = a.splice(1, 2);\nconsole.log(removidos);`,
+    answer:["20,30","[20,30]","20, 30"],
+    why:"<code>splice(1,2)</code> remove 2 itens a partir do índice 1 e <em>devolve os removidos</em> → <code>[20,30]</code>. O array <code>a</code> fica <code>[10,40]</code>." },
+
+  { topic:"base", tag:"⚡ map devolve", type:"fill",
+    q:`Qual o valor de <code>r[1]</code>?`,
+    code:`const nums = [1,2,3];\nconst r = nums.map(n => n * 10);\nconsole.log(r[1]);`,
+    answer:["20"],
+    why:"<code>map</code> cria um <em>novo</em> array com cada item transformado: [10,20,30]. Índice 1 → 20." },
+
+  { topic:"base", tag:"⚡ filter", type:"fill",
+    q:`Quantos elementos tem o resultado?`,
+    code:`const lista = [\n  {id:1, ativo:true},\n  {id:2, ativo:false},\n  {id:3, ativo:true}\n];\nconst r = lista.filter(x => x.ativo);\nconsole.log(r.length);`,
+    answer:["2"],
+    why:"<code>filter</code> mantém os itens cujo callback devolve true. Dois têm <code>ativo:true</code> → length 2." },
+
+  { topic:"base", tag:"⚡ reduce", type:"fill",
+    q:`Qual o valor de <code>total</code>?`,
+    code:`const n = [175, 50, 25];\nconst total = n.reduce((acc, x) => acc - x);\nconsole.log(total);`,
+    answer:["100"],
+    why:"Sem valor inicial, acc começa no 1º item (175): 175-50=125; 125-25=100." },
+
+  { topic:"base", tag:"⚡ Escopo / hoisting", type:"mc",
+    q:`O que acontece?`,
+    code:`console.log(x);\nlet x = 5;`,
+    opts:[
+      "Imprime undefined",
+      "Imprime 5",
+      "ReferenceError (não se pode usar antes de declarar)",
+      "Imprime null"],
+    correct:2,
+    why:"Variáveis <code>let</code>/<code>const</code> não podem ser usadas antes da declaração (temporal dead zone) → <code>ReferenceError</code>. Só <code>var</code> daria undefined." },
+
+  { topic:"base", tag:"⚡ Referência de array", type:"fill",
+    q:`O que imprime?`,
+    code:`const a = [1,2,3];\nconst b = a;\nb.push(4);\nconsole.log(a.length);`,
+    answer:["4"],
+    why:"<code>b = a</code> copia a referência, não o array. <code>push</code> em <code>b</code> altera o mesmo array → <code>a.length</code> = 4." },
+
+  { topic:"storage", tag:"⚡ JSON round-trip", type:"mc",
+    q:`Depois de gravar e ler do localStorage, <code>typeof lido</code> é...?`,
+    code:`localStorage.setItem("n", 42);\nlet lido = localStorage.getItem("n");\nconsole.log(typeof lido);`,
+    opts:["\"number\"","\"string\"","\"object\"","\"undefined\""],
+    correct:1,
+    why:"localStorage guarda tudo como string. <code>getItem</code> devolve <code>\"42\"</code> (string). Para número: <code>parseInt(lido)</code> ou <code>JSON.parse</code>." },
+
+  { topic:"dom", tag:"⚡ querySelectorAll", type:"mc",
+    q:`<code>document.querySelectorAll(".item")</code> devolve...?`,
+    code:null,
+    opts:[
+      "O primeiro elemento .item",
+      "Uma lista (NodeList) com todos os elementos .item",
+      "Uma string com o HTML",
+      "true ou false"],
+    correct:1,
+    why:"<code>querySelectorAll</code> devolve uma lista de <em>todos</em> os correspondentes (iterável com forEach). <code>querySelector</code> é que devolve só o 1º." },
+
+  { topic:"events", tag:"⚡ this no evento", type:"mc",
+    q:`Num handler <code>onblur="verifica(this.value)"</code> num input, o que é <code>this</code>?`,
+    code:null,
+    opts:[
+      "O objeto window",
+      "O próprio elemento input que disparou o evento",
+      "A função verifica",
+      "O document"],
+    correct:1,
+    why:"Em handlers inline, <code>this</code> refere o elemento que disparou o evento; <code>this.value</code> = o que está escrito no input." },
+
+  { topic:"base", tag:"⚡ for...in vs for...of", type:"mc",
+    q:`Num array <code>["a","b"]</code>, o que dá <code>for (let i in arr)</code> em cada <code>i</code>?`,
+    code:null,
+    opts:[
+      "Os valores: \"a\", \"b\"",
+      "Os índices: \"0\", \"1\"",
+      "Erro",
+      "O array completo"],
+    correct:1,
+    why:"<code>for...in</code> itera as <em>chaves/índices</em> (\"0\",\"1\"). Para os valores diretamente usa-se <code>for...of</code> ou <code>forEach</code>." },
+];
+
+// ---- Render ----
+const colorByTopic = { dom:"topic-dom", storage:"topic-storage", events:"topic-events" };
+const quizEl = document.getElementById("quiz");
+let answered = {}; // id -> bool correct
+
+function norm(s){ return (s||"").trim().toLowerCase().replace(/["';]/g,"").replace(/\s+/g," "); }
+
+QUESTIONS.forEach((item, i) => {
+  const div = document.createElement("div");
+  div.className = "q " + (colorByTopic[item.topic] || "");
+  div.id = "q" + i;
+  let html = `<span class="tag">${i+1}. ${item.tag}</span><h3>${item.q}</h3>`;
+  if (item.code) html += `<pre>${escapeHtml(item.code)}</pre>`;
+  if (item.type === "mc") {
+    item.opts.forEach((o, j) => {
+      html += `<label class="opt" data-i="${j}"><input type="radio" name="q${i}" value="${j}">${o}</label>`;
+    });
+  } else {
+    html += `<input type="text" class="fill" placeholder="Escreve a resposta..." autocomplete="off">`;
+    html += `<button class="ghost" style="margin-top:8px;padding:7px 14px;font-size:13px" onclick="checkFill(${i})">Verificar</button>`;
+  }
+  html += `<div class="fb" id="fb${i}"></div>`;
+  div.innerHTML = html;
+  quizEl.appendChild(div);
+
+  if (item.type === "mc") {
+    div.querySelectorAll('input[type=radio]').forEach(r => {
+      r.addEventListener("change", () => checkMC(i, parseInt(r.value)));
+    });
+  }
+});
+
+function checkMC(i, chosen){
+  const item = QUESTIONS[i];
+  if (answered.hasOwnProperty(i)) return; // não recontar
+  const correct = chosen === item.correct;
+  answered[i] = correct;
+  const div = document.getElementById("q"+i);
+  const labels = div.querySelectorAll("label.opt");
+  labels.forEach((l, j) => {
+    if (j === item.correct) l.classList.add("correct");
+    if (j === chosen && !correct) l.classList.add("wrong");
+    l.querySelector("input").disabled = true;
+  });
+  showFb(i, correct, item.why);
+  updateScore();
+}
+
+function checkFill(i){
+  const item = QUESTIONS[i];
+  if (answered.hasOwnProperty(i)) return;
+  const inp = document.getElementById("q"+i).querySelector("input.fill");
+  const val = norm(inp.value);
+  const correct = item.answer.some(a => norm(a) === val);
+  answered[i] = correct;
+  inp.disabled = true;
+  inp.style.borderColor = correct ? "var(--ok)" : "var(--bad)";
+  let extra = correct ? "" : ` <em>Resposta: <code>${escapeHtml(item.answer[0])}</code></em>`;
+  showFb(i, correct, item.why + extra);
+  updateScore();
+}
+
+function showFb(i, correct, why){
+  const fb = document.getElementById("fb"+i);
+  fb.className = "fb show " + (correct ? "good" : "bad");
+  fb.innerHTML = (correct ? "✅ Certo! " : "❌ Errado. ") + why;
+}
+
+function updateScore(){
+  const total = Object.keys(answered).length;
+  const right = Object.values(answered).filter(Boolean).length;
+  document.getElementById("score").textContent = `Pontuação: ${right} / ${total} (de ${QUESTIONS.length})`;
+}
+
+function finish(){
+  const right = Object.values(answered).filter(Boolean).length;
+  const pct = Math.round(right / QUESTIONS.length * 100);
+  let msg;
+  if (pct >= 85) msg = `🏆 ${right}/${QUESTIONS.length} (${pct}%) — Excelente, estás pronto!`;
+  else if (pct >= 60) msg = `👍 ${right}/${QUESTIONS.length} (${pct}%) — Bom, revê os erros marcados a vermelho.`;
+  else msg = `📚 ${right}/${QUESTIONS.length} (${pct}%) — Revê os temas, sobretudo onde erraste.`;
+  document.getElementById("result").textContent = msg;
+  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+}
+
+function revealAll(){
+  QUESTIONS.forEach((item, i) => {
+    if (answered.hasOwnProperty(i)) return;
+    if (item.type === "mc") checkMC(i, item.correct);
+    else {
+      const inp = document.getElementById("q"+i).querySelector("input.fill");
+      inp.value = item.answer[0]; checkFill(i);
+    }
+  });
+}
+
+function reset(){ location.reload(); }
+
+function escapeHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ===== Laboratório (desafio prático) =====
+const LAB_HTML = `<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8">
+<style>body{font-family:Arial;padding:14px}#lista{list-style:none;padding:0}#lista li{padding:8px;border-bottom:1px solid #ddd;display:flex;align-items:center;gap:8px}.done{text-decoration:line-through;color:#888}button{cursor:pointer}</style>
+</head><body>
+<h2>Lista de Tarefas</h2>
+<ul id="lista"></ul>
+<input type="text" id="nova-tarefa" placeholder="Nova tarefa...">
+<button onclick="adicionar()">Adicionar</button>
+<script>__USERCODE__<\/script>
+</body></html>`;
+
+const LAB_START = `// Chave usada no localStorage: "dados"
+// Array de objetos: { tarefa: "...", concluida: false }
+
+function carregar() {
+  let dados = localStorage.getItem("dados");
+  return dados ? JSON.parse(dados) : [];
+}
+
+function guardar(dados) {
+  localStorage.setItem("dados", JSON.stringify(dados));
+}
+
+function listar() {
+  // TODO: ler dados, limpar o <ul id="lista">,
+  //       criar um <li> por tarefa com checkbox + texto + botão remover
+}
+
+function adicionar() {
+  // TODO: ler o input #nova-tarefa, criar objeto {tarefa, concluida:false},
+  //       meter no array, guardar e voltar a listar()
+}
+
+function remover(index) {
+  // TODO: splice(index,1)  ->  guardar -> listar
+}
+
+function alternar(index) {
+  // TODO: inverter concluida -> guardar -> listar
+}
+
+listar(); // mostra o que já existe ao abrir`;
+
+const LAB_SOLUTION = `function carregar() {
+  let dados = localStorage.getItem("dados");
+  return dados ? JSON.parse(dados) : [];
+}
+function guardar(dados) {
+  localStorage.setItem("dados", JSON.stringify(dados));
+}
+
+function listar() {
+  const ul = document.getElementById("lista");
+  ul.innerHTML = "";                 // limpar
+  const dados = carregar();
+  dados.forEach((t, index) => {
+    const li = document.createElement("li");
+
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = t.concluida;
+    chk.onclick = () => alternar(index);
+
+    const span = document.createElement("span");
+    span.textContent = t.tarefa;
+    if (t.concluida) span.className = "done";
+
+    const btn = document.createElement("button");
+    btn.textContent = "X";
+    btn.onclick = () => remover(index);
+
+    li.appendChild(chk);
+    li.appendChild(span);
+    li.appendChild(btn);
+    ul.appendChild(li);
+  });
+}
+
+function adicionar() {
+  const input = document.getElementById("nova-tarefa");
+  if (input.value.trim() === "") return;
+  const dados = carregar();
+  dados.push({ tarefa: input.value, concluida: false });
+  guardar(dados);
+  input.value = "";
+  listar();
+}
+
+function remover(index) {
+  if (!confirm("Remover tarefa?")) return;
+  const dados = carregar();
+  dados.splice(index, 1);            // splice, NÃO slice
+  guardar(dados);
+  listar();
+}
+
+function alternar(index) {
+  const dados = carregar();
+  dados[index].concluida = !dados[index].concluida;
+  guardar(dados);
+  listar();
+}
+
+listar();`;
+
+const codeEl = document.getElementById("code");
+const solEl = document.getElementById("solCode");
+if (codeEl) {
+  codeEl.value = LAB_START;
+  solEl.textContent = LAB_SOLUTION;
+  // tab insere espaços em vez de mudar de campo
+  codeEl.addEventListener("keydown", e => {
+    if (e.key === "Tab") { e.preventDefault();
+      const s=codeEl.selectionStart, en=codeEl.selectionEnd;
+      codeEl.value = codeEl.value.slice(0,s) + "  " + codeEl.value.slice(en);
+      codeEl.selectionStart = codeEl.selectionEnd = s+2;
+    }
+  });
+  runLab();
+}
+function runLab(){
+  const doc = LAB_HTML.replace("__USERCODE__", codeEl.value);
+  document.getElementById("preview").srcdoc = doc;
+}
+function resetLab(){ codeEl.value = LAB_START; runLab(); }
+function toggleSolution(){
+  const w = document.getElementById("solWrap");
+  const open = w.style.display === "none";
+  w.style.display = open ? "block" : "none";
+  document.getElementById("solBtn").textContent = open ? "🙈 Esconder solução" : "👁 Ver solução de referência";
+}
+</script>
+</body>
+</html>
