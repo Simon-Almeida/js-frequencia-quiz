@@ -37,6 +37,20 @@
   details{ margin-top:8px; } summary{ cursor:pointer; color:var(--accent); font-size:14px; }
   .legend{ font-size:12px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; margin:6px 0 18px; }
   .dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .verbtn:disabled{ opacity:.45; cursor:default; }
+  #history{ display:none; background:var(--card); border-radius:8px; padding:18px; margin:24px 0; }
+  details.attempt{ background:#13161e; border:1px solid #2a2e3a; border-radius:6px; padding:10px 12px; margin:8px 0; }
+  details.attempt > summary{ color:var(--txt); font-size:14px; }
+  .secrow{ display:flex; align-items:center; gap:10px; font-size:13px; margin:5px 0; }
+  .secname{ width:160px; color:var(--muted); flex-shrink:0; }
+  .secbar{ flex:1; height:10px; background:#23262f; border-radius:6px; overflow:hidden; }
+  .secfill{ display:block; height:100%; background:var(--ok); }
+  .secnum{ width:52px; text-align:right; flex-shrink:0; }
+  .qgrid{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .qcell{ font-size:11px; padding:3px 7px; border-radius:4px; background:#23262f; cursor:default; }
+  .qcell.qc{ background:rgba(40,167,69,.22); }
+  .qcell.qx{ background:rgba(220,53,69,.22); }
+  .qcell.qu{ background:#23262f; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -52,6 +66,7 @@
 <div class="bar">
   <span id="score" class="score-pill">Pontuação: 0 / 0</span>
   <div>
+    <button class="ghost" onclick="toggleHistory()">📊 Histórico</button>
     <button class="ghost" onclick="reset()">Recomeçar</button>
     <button onclick="revealAll()">Mostrar soluções</button>
   </div>
@@ -90,6 +105,8 @@
     <pre id="solCode"></pre>
   </div>
 </div>
+
+<div id="history"></div>
 
 <div style="text-align:center; margin:40px 0;">
   <button onclick="finish()">Terminar e ver resultado</button>
@@ -501,87 +518,205 @@ QUESTIONS.forEach((item, i) => {
       html += `<label class="opt" data-i="${j}"><input type="radio" name="q${i}" value="${j}">${o}</label>`;
     });
   } else {
-    html += `<input type="text" class="fill" placeholder="Escreve a resposta..." autocomplete="off">`;
-    html += `<button class="ghost" style="margin-top:8px;padding:7px 14px;font-size:13px" onclick="checkFill(${i})">Verificar</button>`;
+    html += `<input type="text" class="fill" placeholder="Escreve a resposta..." autocomplete="off" onkeydown="if(event.key==='Enter')checkQ(${i})">`;
   }
+  html += `<div style="margin-top:10px"><button class="ghost verbtn" style="padding:8px 16px;font-size:13px" onclick="checkQ(${i})">Verificar</button></div>`;
   html += `<div class="fb" id="fb${i}"></div>`;
   div.innerHTML = html;
   quizEl.appendChild(div);
-
-  if (item.type === "mc") {
-    div.querySelectorAll('input[type=radio]').forEach(r => {
-      r.addEventListener("change", () => checkMC(i, parseInt(r.value)));
-    });
-  }
 });
 
-function checkMC(i, chosen){
+// Verificação unificada — botão "Verificar" tanto para MC como para resposta escrita
+function checkQ(i){
   const item = QUESTIONS[i];
-  if (answered.hasOwnProperty(i)) return; // não recontar
-  const correct = chosen === item.correct;
-  answered[i] = correct;
+  if (answered.hasOwnProperty(i)) return; // já respondida
   const div = document.getElementById("q"+i);
-  const labels = div.querySelectorAll("label.opt");
-  labels.forEach((l, j) => {
-    if (j === item.correct) l.classList.add("correct");
-    if (j === chosen && !correct) l.classList.add("wrong");
-    l.querySelector("input").disabled = true;
-  });
-  showFb(i, correct, item.why);
+  let correct;
+  if (item.type === "mc") {
+    const sel = div.querySelector('input[type=radio]:checked');
+    if (!sel) { flashHint(i, "Escolhe uma opção primeiro."); return; }
+    const chosen = parseInt(sel.value);
+    correct = chosen === item.correct;
+    div.querySelectorAll("label.opt").forEach((l, j) => {
+      if (j === item.correct) l.classList.add("correct");
+      if (j === chosen && !correct) l.classList.add("wrong");
+      l.querySelector("input").disabled = true;
+    });
+  } else {
+    const inp = div.querySelector("input.fill");
+    if (norm(inp.value) === "") { flashHint(i, "Escreve uma resposta primeiro."); return; }
+    correct = item.answer.some(a => norm(a) === norm(inp.value));
+    inp.disabled = true;
+    inp.style.borderColor = correct ? "var(--ok)" : "var(--bad)";
+  }
+  answered[i] = correct;
+  const extra = (!correct && item.type !== "mc") ? ` <em>Resposta: <code>${escapeHtml(item.answer[0])}</code></em>` : "";
+  showFb(i, correct, item.why + extra);
+  const btn = div.querySelector(".verbtn"); if (btn) btn.disabled = true;
   updateScore();
 }
 
-function checkFill(i){
-  const item = QUESTIONS[i];
-  if (answered.hasOwnProperty(i)) return;
-  const inp = document.getElementById("q"+i).querySelector("input.fill");
-  const val = norm(inp.value);
-  const correct = item.answer.some(a => norm(a) === val);
-  answered[i] = correct;
-  inp.disabled = true;
-  inp.style.borderColor = correct ? "var(--ok)" : "var(--bad)";
-  let extra = correct ? "" : ` <em>Resposta: <code>${escapeHtml(item.answer[0])}</code></em>`;
-  showFb(i, correct, item.why + extra);
-  updateScore();
+function flashHint(i, msg){
+  const fb = document.getElementById("fb"+i);
+  fb.className = "fb show"; fb.style.borderColor = "var(--warn)";
+  fb.innerHTML = "&#9888;&#65039; " + msg;
+  setTimeout(() => { if (!answered.hasOwnProperty(i)) { fb.className = "fb"; fb.style.borderColor = ""; } }, 1800);
 }
 
 function showFb(i, correct, why){
   const fb = document.getElementById("fb"+i);
+  fb.style.borderColor = "";
   fb.className = "fb show " + (correct ? "good" : "bad");
   fb.innerHTML = (correct ? "✅ Certo! " : "❌ Errado. ") + why;
 }
 
 function updateScore(){
-  const total = Object.keys(answered).length;
+  const ans = Object.keys(answered).length;
   const right = Object.values(answered).filter(Boolean).length;
-  document.getElementById("score").textContent = `Pontuação: ${right} / ${total} (de ${QUESTIONS.length})`;
-}
-
-function finish(){
-  const right = Object.values(answered).filter(Boolean).length;
-  const pct = Math.round(right / QUESTIONS.length * 100);
-  let msg;
-  if (pct >= 85) msg = `🏆 ${right}/${QUESTIONS.length} (${pct}%) — Excelente, estás pronto!`;
-  else if (pct >= 60) msg = `👍 ${right}/${QUESTIONS.length} (${pct}%) — Bom, revê os erros marcados a vermelho.`;
-  else msg = `📚 ${right}/${QUESTIONS.length} (${pct}%) — Revê os temas, sobretudo onde erraste.`;
-  document.getElementById("result").textContent = msg;
-  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+  document.getElementById("score").textContent = `Pontuação: ${right} / ${ans} respondidas (de ${QUESTIONS.length})`;
 }
 
 function revealAll(){
   QUESTIONS.forEach((item, i) => {
     if (answered.hasOwnProperty(i)) return;
-    if (item.type === "mc") checkMC(i, item.correct);
-    else {
-      const inp = document.getElementById("q"+i).querySelector("input.fill");
-      inp.value = item.answer[0]; checkFill(i);
+    const div = document.getElementById("q"+i);
+    if (item.type === "mc") {
+      const r = div.querySelector(`input[value="${item.correct}"]`); if (r) r.checked = true;
+    } else {
+      div.querySelector("input.fill").value = item.answer[0];
     }
+    checkQ(i);
   });
 }
 
-function reset(){ location.reload(); }
+function reset(){ location.reload(); } // recarrega o quiz; o histórico permanece guardado
 
 function escapeHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ===== Histórico de tentativas (localStorage — persiste local E no site GitHub Pages) =====
+const HKEY = "quiz_historico_v1";
+function loadHistory(){ try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch(e){ return []; } }
+function saveHistory(h){ localStorage.setItem(HKEY, JSON.stringify(h)); }
+function fmtDate(iso){ try { return new Date(iso).toLocaleString("pt-PT"); } catch(e){ return iso; } }
+
+function finish(){
+  const total = QUESTIONS.length;
+  const ans = Object.keys(answered).length;
+  const right = Object.values(answered).filter(Boolean).length;
+  const wrong = ans - right;
+  const perSection = {};
+  const details = QUESTIONS.map((item, i) => {
+    const sec = item.topic;
+    perSection[sec] = perSection[sec] || { right:0, wrong:0, unanswered:0, total:0 };
+    perSection[sec].total++;
+    let state;
+    if (!answered.hasOwnProperty(i)) { state = "u"; perSection[sec].unanswered++; }
+    else if (answered[i]) { state = "c"; perSection[sec].right++; }
+    else { state = "x"; perSection[sec].wrong++; }
+    return { i, topic:sec, tag:item.tag, state };
+  });
+  const attempt = { ts:new Date().toISOString(), total, answered:ans, right, wrong, unanswered: total-ans, perSection, details };
+  const h = loadHistory(); h.push(attempt); saveHistory(h);
+
+  const pct = Math.round(right / total * 100);
+  let msg;
+  if (pct >= 85) msg = `🏆 ${right}/${total} (${pct}%) — Excelente, estás pronto!`;
+  else if (pct >= 60) msg = `👍 ${right}/${total} (${pct}%) — Bom, revê os erros marcados a vermelho.`;
+  else msg = `📚 ${right}/${total} (${pct}%) — Revê os temas, sobretudo onde erraste.`;
+  if (ans < total) msg += `  · ${total-ans} por responder`;
+  document.getElementById("result").textContent = msg;
+  renderHistory();
+  document.getElementById("history").style.display = "block";
+  document.getElementById("result").scrollIntoView({ behavior:"smooth" });
+}
+
+function secBar(name, right, total, p){
+  return `<div class="secrow"><span class="secname">${name}</span>
+    <span class="secbar"><span class="secfill" style="width:${p}%"></span></span>
+    <span class="secnum">${right}/${total}</span></div>`;
+}
+
+function renderHistory(){
+  const h = loadHistory();
+  const wrap = document.getElementById("history");
+  let html = `<h2 style="margin-top:0">📊 Histórico de tentativas${h.length ? " ("+h.length+")" : ""}</h2>`;
+  html += `<div style="margin:8px 0 16px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="ghost" style="padding:7px 14px;font-size:13px" onclick="exportHistory()">⬇ Exportar JSON</button>
+    <button class="ghost" style="padding:7px 14px;font-size:13px" onclick="document.getElementById('impFile').click()">⬆ Importar JSON</button>
+    <input type="file" id="impFile" accept="application/json" style="display:none" onchange="importHistory(this)">
+    <button class="ghost" style="padding:7px 14px;font-size:13px" onclick="clearHistory()">🗑 Limpar histórico</button>
+  </div>`;
+  if (!h.length) {
+    html += `<p class="meta">Sem tentativas guardadas neste browser. Responde e carrega <b>Terminar</b> para guardar a 1ª.</p>`;
+    wrap.innerHTML = html; return;
+  }
+  const agg = {};
+  h.forEach(a => Object.keys(a.perSection).forEach(sec => {
+    agg[sec] = agg[sec] || { right:0, total:0 };
+    agg[sec].right += a.perSection[sec].right;
+    agg[sec].total += a.perSection[sec].total;
+  }));
+  html += `<div style="background:#13161e;border:1px solid #2a2e3a;border-radius:6px;padding:12px;margin-bottom:14px">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">MÉDIA POR SECÇÃO (todas as tentativas)</div>`;
+  Object.keys(agg).forEach(sec => {
+    const s = agg[sec], p = Math.round(s.right/s.total*100);
+    html += secBar(SECTION_NAMES[sec]||sec, s.right, s.total, p);
+  });
+  html += `</div>`;
+  [...h].reverse().forEach((a, idx) => {
+    const n = h.length - idx;
+    const pct = Math.round(a.right / a.total * 100);
+    html += `<details class="attempt"><summary><b>#${n}</b> · ${fmtDate(a.ts)} — <b>${a.right}/${a.total}</b> (${pct}%) &nbsp; ✓${a.right} ✗${a.wrong} ⊘${a.unanswered}</summary>`;
+    html += `<div style="margin:10px 0">`;
+    Object.keys(a.perSection).forEach(sec => {
+      const s = a.perSection[sec], p = Math.round(s.right/s.total*100);
+      html += secBar(SECTION_NAMES[sec]||sec, s.right, s.total, p);
+    });
+    html += `</div>`;
+    html += `<details style="margin-top:4px"><summary style="font-size:13px">Ver cada pergunta individualmente</summary><div class="qgrid">`;
+    a.details.forEach(d => {
+      const sym = d.state==="c" ? "✓" : d.state==="x" ? "✗" : "·";
+      const cls = d.state==="c" ? "qc" : d.state==="x" ? "qx" : "qu";
+      html += `<span class="qcell ${cls}" title="${escapeHtml(d.tag)}">${d.i+1} ${sym}</span>`;
+    });
+    html += `</div></details></details>`;
+  });
+  wrap.innerHTML = html;
+}
+
+function toggleHistory(){
+  const w = document.getElementById("history");
+  const open = w.style.display === "none" || !w.style.display;
+  w.style.display = open ? "block" : "none";
+  if (open) { renderHistory(); w.scrollIntoView({ behavior:"smooth" }); }
+}
+function exportHistory(){
+  const blob = new Blob([JSON.stringify(loadHistory(), null, 2)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "quiz-historico.json"; a.click();
+}
+function importHistory(input){
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const imp = JSON.parse(r.result);
+      if (!Array.isArray(imp)) return alert("Ficheiro inválido (esperado um array).");
+      saveHistory(loadHistory().concat(imp));
+      renderHistory();
+      alert("Importadas " + imp.length + " tentativas.");
+    } catch(e){ alert("Erro ao ler o JSON."); }
+  };
+  r.readAsText(f); input.value = "";
+}
+function clearHistory(){
+  if (confirm("Apagar TODO o histórico guardado neste browser? (não afeta um ficheiro já exportado)")) {
+    localStorage.removeItem(HKEY); renderHistory();
+  }
+}
+
+renderHistory(); // popular ao carregar (fica escondido até abrir ou terminar)
 
 // ===== Laboratório (desafio prático) =====
 const LAB_HTML = `<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8">
